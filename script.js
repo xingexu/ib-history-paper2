@@ -1,39 +1,56 @@
-// ===== Likelihood calculation =====
+// ===== Family likelihood data (based on actual past paper frequency) =====
+const FAMILY_RATES = {
+  // Topic 10
+  "Foreign Policy & Maintenance":    { pct: 13.2, label: "Likely" },
+  "Extent of Authoritarian Control": { pct: 10.5, label: "Likely" },
+  "Policies on Women":               { pct: 7.9,  label: "Moderate" },
+  "Economic Factors in Emergence":   { pct: 7.9,  label: "Moderate" },
+  "Control of Opposition":           { pct: 7.9,  label: "Moderate" },
+  "Propaganda in Emergence":         { pct: 5.3,  label: "Moderate" },
+  "Use of Force in Maintenance":     { pct: 5.3,  label: "Moderate" },
+  "Weak Political Systems":          { pct: 5.3,  label: "Moderate" },
+  "Social Policies":                 { pct: 5.3,  label: "Moderate" },
+  "Charismatic Leadership":          { pct: 5.3,  label: "Moderate" },
+  "Propaganda in Maintenance":       { pct: 2.6,  label: "Unlikely" },
+  "Use of Force in Emergence":       { pct: 2.6,  label: "Unlikely" },
+  "Methods to Maintain Power":       { pct: 2.6,  label: "Unlikely" },
+  "Social & Economic Policies":      { pct: 2.6,  label: "Unlikely" },
+  "Domestic Economic Policies":      { pct: 2.6,  label: "Unlikely" },
+  "War in Emergence":                { pct: 2.6,  label: "Unlikely" },
+  "Social Division in Emergence":    { pct: 2.6,  label: "Unlikely" },
+  "Conditions in Emergence":         { pct: 2.6,  label: "Unlikely" },
+  "Attempts at Authoritarian Control":{ pct: 2.6, label: "Unlikely" },
+  // Topic 11
+  "Foreign Involvement in Civil Wars": { pct: 17.1, label: "Very Likely" },
+  "Peacemaking":                       { pct: 14.3, label: "Likely" },
+  "Women & War":                       { pct: 8.6,  label: "Moderate" },
+  "Mobilisation & Outcome":            { pct: 8.6,  label: "Moderate" },
+  "Short-Term Political Impact":       { pct: 8.6,  label: "Moderate" },
+  "Territorial Disputes as Cause":     { pct: 5.7,  label: "Moderate" },
+  "Economic Causes of War":            { pct: 5.7,  label: "Moderate" },
+  "Short-Term Causes":                 { pct: 5.7,  label: "Moderate" },
+  "Technology & Outcome":              { pct: 2.9,  label: "Unlikely" },
+  "Ideology in Civil Wars":            { pct: 2.9,  label: "Unlikely" },
+  "Political Repercussions":           { pct: 2.9,  label: "Unlikely" },
+  "Territorial Changes as Consequence":{ pct: 2.9,  label: "Unlikely" },
+  "Guerrilla Warfare":                 { pct: 2.9,  label: "Unlikely" },
+  "Long-Term Causes":                  { pct: 2.9,  label: "Unlikely" },
+  "Long- & Short-Term Causes":         { pct: 2.9,  label: "Unlikely" },
+};
+
+function getLikelihood(q) {
+  return FAMILY_RATES[q.family] || { pct: 2.6, label: "Unlikely" };
+}
+
+function getLikelihoodCls(label) {
+  if (label === "Very Likely") return "very-likely";
+  if (label === "Likely")      return "likely";
+  if (label === "Moderate")    return "moderate";
+  return "unlikely";
+}
+
+// ===== Constants =====
 const TOTAL_PAPERS = new Set(QUESTIONS.map(q => q.paper)).size;
-
-function getPrimaryTheme(question) {
-  return question.themes[1] || question.themes[0];
-}
-
-function getCategoryTheme(question) {
-  return question.themes[0];
-}
-
-function calculateLikelihood(question) {
-  const category = getCategoryTheme(question);
-  const primary = getPrimaryTheme(question);
-
-  const papersPerTopic = new Set(
-    QUESTIONS.filter(q => q.topic === question.topic).map(q => q.paper)
-  ).size;
-
-  const matchingPapers = new Set(
-    QUESTIONS.filter(q =>
-      q.topic === question.topic &&
-      q.themes.includes(category) &&
-      q.themes.includes(primary)
-    ).map(q => q.paper)
-  ).size;
-
-  return Math.round((matchingPapers / papersPerTopic) * 100);
-}
-
-function getLikelihoodLabel(pct) {
-  if (pct >= 20) return { label: "Very Likely", cls: "very-likely" };
-  if (pct >= 10) return { label: "Likely", cls: "likely" };
-  if (pct >= 5) return { label: "Moderate", cls: "moderate" };
-  return { label: "Unlikely", cls: "unlikely" };
-}
 
 // ===== State =====
 let currentFilter = "all";
@@ -43,17 +60,17 @@ let secondsRemaining = 50 * 60;
 let audioCtx = null;
 
 // ===== DOM =====
-const setupView = document.getElementById("setup-view");
-const examView = document.getElementById("exam-view");
-const browseSection = document.getElementById("browse-section");
+const setupView    = document.getElementById("setup-view");
+const examView     = document.getElementById("exam-view");
+const browseSection  = document.getElementById("browse-section");
 const questionDisplay = document.getElementById("question-display");
 const questionList = document.getElementById("question-list");
-const randomBtn = document.getElementById("random-btn");
-const browseBtn = document.getElementById("browse-btn");
-const startBtn = document.getElementById("start-btn");
-const backBtn = document.getElementById("back-btn");
-const finishBtn = document.getElementById("finish-btn");
-const dismissBtn = document.getElementById("dismiss-btn");
+const randomBtn    = document.getElementById("random-btn");
+const browseBtn    = document.getElementById("browse-btn");
+const startBtn     = document.getElementById("start-btn");
+const backBtn      = document.getElementById("back-btn");
+const finishBtn    = document.getElementById("finish-btn");
+const dismissBtn   = document.getElementById("dismiss-btn");
 const timerDisplay = document.getElementById("timer-display");
 const timeUpOverlay = document.getElementById("time-up-overlay");
 const browseCountEl = document.getElementById("browse-count");
@@ -61,16 +78,15 @@ const timerProgress = document.querySelector(".timer-progress");
 const RING_CIRCUMFERENCE = 2 * Math.PI * 54;
 
 // ===== Init =====
-const statTotal = document.getElementById("stat-total");
+const statTotal  = document.getElementById("stat-total");
 const statPapers = document.getElementById("stat-papers");
-if (statTotal) statTotal.textContent = QUESTIONS.length;
+if (statTotal)  statTotal.textContent  = QUESTIONS.length;
 if (statPapers) statPapers.textContent = TOTAL_PAPERS;
 
 // ===== Loader =====
 window.addEventListener("load", () => {
   const loader = document.getElementById("loader");
-  const app = document.getElementById("app-content");
-  // Wait for the fill animation (1s delay 0.5s + 0.2s buffer)
+  const app    = document.getElementById("app-content");
   setTimeout(() => {
     loader.classList.add("out");
     app.style.transition = "opacity 0.6s ease";
@@ -98,7 +114,6 @@ function getFilteredQuestions() {
 
 // ===== Random question =====
 randomBtn.addEventListener("click", () => {
-  // Close browse if open
   if (!browseSection.classList.contains("hidden")) {
     browseSection.classList.add("hidden");
   }
@@ -125,35 +140,59 @@ function renderBrowseList() {
     browseCountEl.textContent = `${pool.length} question${pool.length === 1 ? "" : "s"}`;
   }
 
-  pool.forEach((q, i) => {
-    const pct = calculateLikelihood(q);
-    const { label, cls } = getLikelihoodLabel(pct);
+  // Group by family, preserving insertion order (first occurrence sets family order)
+  const familyMap = new Map();
+  pool.forEach(q => {
+    if (!familyMap.has(q.family)) familyMap.set(q.family, []);
+    familyMap.get(q.family).push(q);
+  });
 
-    const item = document.createElement("div");
-    item.className = "list-item";
-    item.style.animationDelay = `${i * 0.03}s`;
-    item.innerHTML = `
-      <div class="list-item-meta">
-        <span class="badge badge-dark">${q.paper}</span>
-        <span class="badge badge-outline">Topic ${q.topic} · Q${q.num}</span>
-        <span class="badge ${cls}">${pct}% · ${label}</span>
-      </div>
-      <div class="list-item-text">${escapeHtml(q.text)}</div>
+  // Sort families by rate descending
+  const sorted = [...familyMap.entries()].sort((a, b) => {
+    const ra = (FAMILY_RATES[a[0]] || { pct: 0 }).pct;
+    const rb = (FAMILY_RATES[b[0]] || { pct: 0 }).pct;
+    return rb - ra;
+  });
+
+  sorted.forEach(([family, questions]) => {
+    const { pct, label } = FAMILY_RATES[family] || { pct: 2.6, label: "Unlikely" };
+    const cls = getLikelihoodCls(label);
+
+    // Family header
+    const header = document.createElement("div");
+    header.className = "family-header";
+    header.innerHTML = `
+      <span class="family-name">${escapeHtml(family)}</span>
+      <span class="badge ${cls}">${pct}% · ${label}</span>
     `;
-    item.addEventListener("click", () => {
-      showQuestion(q);
-      browseSection.classList.add("hidden");
-      window.scrollTo({ top: 0, behavior: "smooth" });
+    questionList.appendChild(header);
+
+    // Questions in this family
+    questions.forEach(q => {
+      const item = document.createElement("div");
+      item.className = "list-item";
+      item.innerHTML = `
+        <div class="list-item-meta">
+          <span class="badge badge-dark">${q.paper}</span>
+          <span class="badge badge-outline">Q${q.num}</span>
+        </div>
+        <div class="list-item-text">${escapeHtml(q.text)}</div>
+      `;
+      item.addEventListener("click", () => {
+        showQuestion(q);
+        browseSection.classList.add("hidden");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+      questionList.appendChild(item);
     });
-    questionList.appendChild(item);
   });
 }
 
 // ===== Show question =====
 function showQuestion(q) {
   currentQuestion = q;
-  const pct = calculateLikelihood(q);
-  const { label, cls } = getLikelihoodLabel(pct);
+  const { pct, label } = getLikelihood(q);
+  const cls = getLikelihoodCls(label);
 
   document.getElementById("q-paper").textContent = q.paper;
   document.getElementById("q-topic").textContent = `Topic ${q.topic}`;
@@ -161,6 +200,9 @@ function showQuestion(q) {
   const likelihoodEl = document.getElementById("q-likelihood");
   likelihoodEl.textContent = `${pct}% · ${label}`;
   likelihoodEl.className = `badge ${cls}`;
+
+  const familyEl = document.getElementById("q-family");
+  if (familyEl) familyEl.textContent = q.family;
 
   document.getElementById("q-num").textContent = `${q.num}.`;
   document.getElementById("q-text").textContent = q.text;
@@ -204,18 +246,14 @@ function updateTimerDisplay() {
   const seconds = secondsRemaining % 60;
   timerDisplay.textContent = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 
-  // Update ring progress
-  const totalSeconds = 50 * 60;
-  const progress = secondsRemaining / totalSeconds;
-  const offset = RING_CIRCUMFERENCE * (1 - progress);
-  timerProgress.style.strokeDashoffset = offset;
+  const progress = secondsRemaining / (50 * 60);
+  timerProgress.style.strokeDashoffset = RING_CIRCUMFERENCE * (1 - progress);
 
   timerProgress.classList.remove("warning", "danger");
-  if (secondsRemaining <= 60) {
-    timerProgress.classList.add("danger");
-  } else if (secondsRemaining <= 300) {
-    timerProgress.classList.add("warning");
-  }
+  if (secondsRemaining <= 60)       timerProgress.classList.add("danger");
+  else if (secondsRemaining <= 300) timerProgress.classList.add("warning");
+
+  timerDisplay.classList.toggle("danger", secondsRemaining <= 60);
 }
 
 // ===== Time up =====
@@ -225,37 +263,25 @@ function timeUp() {
 }
 
 function playAlarm() {
-  try {
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  } catch (e) {
-    return;
-  }
+  try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+  catch (e) { return; }
 
   let count = 0;
-  const maxBeeps = 30;
-
   function beep() {
-    if (count >= maxBeeps || !audioCtx) return;
-
-    const osc = audioCtx.createOscillator();
+    if (count >= 30 || !audioCtx) return;
+    const osc  = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
     osc.connect(gain);
     gain.connect(audioCtx.destination);
-
     osc.frequency.value = count % 2 === 0 ? 880 : 660;
     osc.type = "sine";
-
     const now = audioCtx.currentTime;
     gain.gain.setValueAtTime(0, now);
     gain.gain.linearRampToValueAtTime(0.3, now + 0.02);
     gain.gain.linearRampToValueAtTime(0, now + 0.35);
-
-    osc.start(now);
-    osc.stop(now + 0.4);
-
+    osc.start(now); osc.stop(now + 0.4);
     count++;
   }
-
   beep();
   setInterval(beep, 500);
 }
@@ -269,10 +295,7 @@ finishBtn.addEventListener("click", () => {
 
 // ===== Dismiss =====
 dismissBtn.addEventListener("click", () => {
-  if (audioCtx) {
-    audioCtx.close();
-    audioCtx = null;
-  }
+  if (audioCtx) { audioCtx.close(); audioCtx = null; }
   timeUpOverlay.classList.add("hidden");
   examView.classList.add("fade-out");
   setTimeout(() => {
@@ -283,7 +306,7 @@ dismissBtn.addEventListener("click", () => {
   }, 300);
 });
 
-// ===== Back button =====
+// ===== Back =====
 backBtn.addEventListener("click", () => {
   questionDisplay.classList.add("fade-out");
   setTimeout(() => {
@@ -292,9 +315,8 @@ backBtn.addEventListener("click", () => {
   }, 300);
 });
 
-// ===== Utilities =====
 function escapeHtml(str) {
-  const div = document.createElement("div");
-  div.textContent = str;
-  return div.innerHTML;
+  const d = document.createElement("div");
+  d.textContent = str;
+  return d.innerHTML;
 }

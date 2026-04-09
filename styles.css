@@ -378,14 +378,37 @@ h1 {
   overflow-y: auto;
 }
 
+.family-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.65rem 0 0.5rem;
+  margin-top: 0.5rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 0.5rem;
+}
+
+.family-header:first-child {
+  margin-top: 0;
+}
+
+.family-name {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
 .list-item {
-  padding: 1.5rem;
+  padding: 1.25rem 1.25rem 1.25rem 1rem;
   background: var(--bg-light);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   cursor: pointer;
   transition: all 0.2s var(--ease);
-  border-left: 4px solid transparent;
+  border-left: 3px solid transparent;
 }
 
 .list-item:hover {
@@ -430,6 +453,13 @@ h1 {
   background: transparent;
   color: var(--ink-soft);
   border: 1px solid var(--border);
+}
+
+.badge-family {
+  background: var(--bg-light);
+  color: var(--ink-soft);
+  border: 1px solid var(--border);
+  font-style: italic;
 }
 
 .badge.very-likely {
