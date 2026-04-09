@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IB History Paper 2 · Practice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Merriweather:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="loader">
+  <div class="loader-inner">
+    <div class="loader-title">IB History Paper 2</div>
+    <div class="loader-bar"><div class="loader-fill"></div></div>
+    <div class="loader-sub">Loading past papers…</div>
+  </div>
+</div>
+
+<div class="app" id="app-content" style="opacity:0">
+  <header>
+    <h1>IB History Paper 2</h1>
+  </header>
+
+  <main id="setup-view">
+    <section class="card controls-card fade-in">
+      <div class="control-group">
+        <label class="control-label">Filter by topic</label>
+        <div class="topic-buttons" id="topic-filter">
+          <button class="topic-btn active" data-topic="all">All Topics</button>
+          <button class="topic-btn" data-topic="10">Topic 10 · Authoritarian States</button>
+          <button class="topic-btn" data-topic="11">Topic 11 · Wars</button>
+        </div>
+      </div>
+
+      <div class="button-group">
+        <button id="random-btn" class="btn btn-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <path d="M20.49 15a9 9 0 1 1-2-8.83"></path>
+          </svg>
+          <span>Random Question</span>
+        </button>
+        <button id="browse-btn" class="btn btn-secondary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 6h16M4 12h16M4 18h16"></path>
+          </svg>
+          <span>Browse All</span>
+        </button>
+      </div>
+    </section>
+
+    <section id="browse-section" class="card hidden fade-in">
+      <div class="section-header">
+        <h2>All Questions</h2>
+        <p class="meta" id="browse-count"></p>
+      </div>
+      <div class="likelihood-scale">
+        <span class="scale-label">Likelihood:</span>
+        <span class="scale-chip very-likely">Very Likely</span>
+        <span class="scale-chip likely">Likely</span>
+        <span class="scale-chip moderate">Moderate</span>
+        <span class="scale-chip unlikely">Unlikely</span>
+      </div>
+      <div id="question-list" class="question-list"></div>
+    </section>
+
+    <section id="question-display" class="card hidden fade-in">
+      <div class="q-header">
+        <span class="badge badge-dark" id="q-paper"></span>
+        <span class="badge badge-outline" id="q-topic"></span>
+        <span class="badge" id="q-likelihood"></span>
+      </div>
+      <p class="question-text"><span class="q-num" id="q-num"></span><span id="q-text"></span></p>
+
+      <div class="button-group button-group-col">
+        <button id="start-btn" class="btn btn-primary btn-large">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5v14l11-7z"></path>
+          </svg>
+          <span>Start 50-Minute Timer</span>
+        </button>
+        <button id="back-btn" class="btn btn-secondary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+          <span>Back</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <main id="exam-view" class="hidden fade-in">
+    <div class="exam-container">
+      <div class="exam-header-card card">
+        <div class="timer-display">
+          <svg class="timer-circle" viewBox="0 0 120 120">
+            <circle class="timer-bg" cx="60" cy="60" r="54" />
+            <circle class="timer-progress" cx="60" cy="60" r="54" />
+          </svg>
+          <div class="timer-text">
+            <div id="timer-display" class="timer">50:00</div>
+            <div class="timer-label">remaining</div>
+          </div>
+        </div>
+        <div class="question-info">
+          <div class="meta-tags">
+            <span class="badge badge-dark" id="exam-paper"></span>
+            <span class="badge badge-outline" id="exam-topic"></span>
+          </div>
+          <p class="question-text"><span class="q-num" id="exam-num"></span><span id="exam-text"></span></p>
+        </div>
+        <button id="finish-btn" class="btn btn-outline">Finish Early</button>
+      </div>
+
+      <div class="card exam-notes-card">
+        <label for="exam-notes" class="control-label">Your Notes</label>
+        <textarea id="exam-notes" placeholder="Write your essay outline here. Thesis · Arguments · Evidence · Conclusion"></textarea>
+      </div>
+    </div>
+  </main>
+
+  <div id="time-up-overlay" class="hidden">
+    <div class="modal fade-in">
+      <div class="modal-line"></div>
+      <p class="modal-eyebrow">50 minutes elapsed</p>
+      <h2>Time's Up</h2>
+      <p>Put down your pen. Your essay is complete.</p>
+      <button id="dismiss-btn" class="btn btn-primary btn-large">Dismiss</button>
+    </div>
+  </div>
+</div>
+
+<script src="questions.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
