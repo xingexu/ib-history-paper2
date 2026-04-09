@@ -98,6 +98,10 @@ function getFilteredQuestions() {
 
 // ===== Random question =====
 randomBtn.addEventListener("click", () => {
+  // Close browse if open
+  if (!browseSection.classList.contains("hidden")) {
+    browseSection.classList.add("hidden");
+  }
   const pool = getFilteredQuestions();
   const q = pool[Math.floor(Math.random() * pool.length)];
   showQuestion(q);
