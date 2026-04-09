@@ -54,6 +54,8 @@ const TOTAL_PAPERS = new Set(QUESTIONS.map(q => q.paper)).size;
 
 // ===== State =====
 let currentFilter = "all";
+let likelihoodFilter = "all";
+let searchQuery = "";
 let currentQuestion = null;
 let timerInterval = null;
 let secondsRemaining = 50 * 60;
@@ -83,6 +85,11 @@ const statPapers = document.getElementById("stat-papers");
 if (statTotal)  statTotal.textContent  = QUESTIONS.length;
 if (statPapers) statPapers.textContent = TOTAL_PAPERS;
 
+// Initialize summary once DOM is parsed
+document.addEventListener("DOMContentLoaded", () => {
+  if (typeof updateFilterSummary === "function") updateFilterSummary();
+});
+
 // ===== Loader =====
 window.addEventListener("load", () => {
   const loader = document.getElementById("loader");
@@ -96,20 +103,65 @@ window.addEventListener("load", () => {
 });
 
 // ===== Topic filter =====
-document.querySelectorAll(".topic-btn").forEach(btn => {
+document.querySelectorAll("#topic-filter .filter-chip").forEach(btn => {
   btn.addEventListener("click", () => {
-    document.querySelectorAll(".topic-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll("#topic-filter .filter-chip").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
     currentFilter = btn.dataset.topic;
-    if (!browseSection.classList.contains("hidden")) {
-      renderBrowseList();
-    }
+    updateFilterSummary();
+    if (!browseSection.classList.contains("hidden")) renderBrowseList();
   });
 });
 
+// ===== Likelihood filter =====
+document.querySelectorAll("#likelihood-filter .filter-chip").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#likelihood-filter .filter-chip").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    likelihoodFilter = btn.dataset.likelihood;
+    updateFilterSummary();
+    if (!browseSection.classList.contains("hidden")) renderBrowseList();
+  });
+});
+
+// ===== Search =====
+const searchInput = document.getElementById("search-input");
+const clearSearchBtn = document.getElementById("clear-search");
+searchInput.addEventListener("input", e => {
+  searchQuery = e.target.value.trim().toLowerCase();
+  clearSearchBtn.classList.toggle("hidden", searchQuery === "");
+  updateFilterSummary();
+  if (!browseSection.classList.contains("hidden")) renderBrowseList();
+});
+clearSearchBtn.addEventListener("click", () => {
+  searchInput.value = "";
+  searchQuery = "";
+  clearSearchBtn.classList.add("hidden");
+  updateFilterSummary();
+  if (!browseSection.classList.contains("hidden")) renderBrowseList();
+});
+
 function getFilteredQuestions() {
-  if (currentFilter === "all") return QUESTIONS;
-  return QUESTIONS.filter(q => q.topic === parseInt(currentFilter));
+  return QUESTIONS.filter(q => {
+    if (currentFilter !== "all" && q.topic !== parseInt(currentFilter)) return false;
+    if (likelihoodFilter !== "all" && getLikelihood(q).label !== likelihoodFilter) return false;
+    if (searchQuery) {
+      const hay = `${q.text} ${q.family} ${q.paper}`.toLowerCase();
+      if (!hay.includes(searchQuery)) return false;
+    }
+    return true;
+  });
+}
+
+function updateFilterSummary() {
+  const el = document.getElementById("filter-summary");
+  if (!el) return;
+  const n = getFilteredQuestions().length;
+  const parts = [`${n} question${n === 1 ? "" : "s"} match`];
+  if (currentFilter !== "all") parts.push(`Topic ${currentFilter}`);
+  if (likelihoodFilter !== "all") parts.push(likelihoodFilter);
+  if (searchQuery) parts.push(`"${searchQuery}"`);
+  el.textContent = parts.join(" · ");
 }
 
 // ===== Random question =====
@@ -118,6 +170,10 @@ randomBtn.addEventListener("click", () => {
     browseSection.classList.add("hidden");
   }
   const pool = getFilteredQuestions();
+  if (pool.length === 0) {
+    alert("No questions match the current filters. Try loosening them.");
+    return;
+  }
   const q = pool[Math.floor(Math.random() * pool.length)];
   showQuestion(q);
 });
